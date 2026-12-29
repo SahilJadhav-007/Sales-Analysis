@@ -1,0 +1,93 @@
+
+-- =====================================================
+-- Project: End-to-End Sales Analytics
+-- File: 04_analysis_queries.sql
+-- Purpose: Business analysis using vendor sales summary
+-- Database: inventory_db
+-- =====================================================
+
+USE inventory_db;
+
+
+-- 1. Top 10 Vendors by Total Sales
+
+SELECT
+    VENDORNAME,
+    SUM(TOTAL_SALES_DOLLARS) AS TOTAL_SALES
+FROM vendor_sales_summary
+GROUP BY VENDORNAME
+ORDER BY TOTAL_SALES DESC
+LIMIT 10;
+
+
+-- 2. Top 10 Brands by Total Sales
+
+SELECT
+    BRAND,
+    DESCRIPTION,
+    SUM(TOTAL_SALES_DOLLARS) AS TOTAL_SALES
+FROM vendor_sales_summary
+GROUP BY BRAND, DESCRIPTION
+ORDER BY TOTAL_SALES DESC
+LIMIT 10;
+
+
+-- 3. Vendor Profitability Analysis
+
+SELECT
+    VENDORNAME,
+    SUM(TOTAL_SALES_DOLLARS) AS TOTAL_SALES,
+    SUM(TOTAL_PURCHASE_DOLLARS) AS TOTAL_PURCHASES,
+    SUM(GROSS_PROFIT) AS GROSS_PROFIT,
+    ROUND(
+        SUM(GROSS_PROFIT) /
+        NULLIF(SUM(TOTAL_SALES_DOLLARS), 0) * 100,
+        2
+    ) AS WEIGHTED_PROFIT_MARGIN
+FROM vendor_sales_summary
+GROUP BY VENDORNAME
+ORDER BY GROSS_PROFIT DESC;
+
+
+-- 4. Identify Low Stock-Turnover Brands
+
+SELECT
+    BRAND,
+    DESCRIPTION,
+    SUM(TOTAL_PURCHASE_QUANTITY) AS PURCHASE_QUANTITY,
+    SUM(TOTAL_SALES_QUANTITY) AS SALES_QUANTITY,
+    ROUND(
+        SUM(TOTAL_SALES_QUANTITY) /
+        NULLIF(SUM(TOTAL_PURCHASE_QUANTITY), 0),
+        4
+    ) AS STOCK_TURNOVER
+FROM vendor_sales_summary
+GROUP BY BRAND, DESCRIPTION
+HAVING SUM(TOTAL_PURCHASE_QUANTITY) > 0
+ORDER BY STOCK_TURNOVER ASC
+LIMIT 10;
+
+-- 5. Freight Cost by Vendor
+
+SELECT
+    VENDORNUMBER,
+    VENDORNAME,
+    MAX(FREIGHTCOST) AS TOTAL_FREIGHT
+FROM vendor_sales_summary
+GROUP BY VENDORNUMBER, VENDORNAME
+ORDER BY TOTAL_FREIGHT DESC
+LIMIT 10;
+
+
+-- 6. Overall Business Performance
+
+SELECT
+    SUM(TOTAL_SALES_DOLLARS) AS TOTAL_SALES,
+    SUM(TOTAL_PURCHASE_DOLLARS) AS TOTAL_PURCHASES,
+    SUM(GROSS_PROFIT) AS TOTAL_GROSS_PROFIT,
+    ROUND(
+        SUM(GROSS_PROFIT) /
+        NULLIF(SUM(TOTAL_SALES_DOLLARS), 0) * 100,
+        2
+    ) AS OVERALL_PROFIT_MARGIN
+FROM vendor_sales_summary;
